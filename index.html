@@ -219,16 +219,17 @@ function open(info, ratio) {
 }
 
 /* A Drive lejátszó kis (telefonos) ablakban hatalmasra növeli a saját
-   kezelőfelületét. Ezért nagyobb "virtuális" méretben rendereljük, és
-   kicsinyítjük, így úgy néz ki, mint gépen. */
-const DRIVE_W = 800;
+   kezelőfelületét, és a csúszkát is felülre teszi. Ezért legalább
+   DRIVE_W x DRIVE_H "virtuális" méretben rendereljük, és kicsinyítjük,
+   így úgy néz ki, mint gépen. */
+const DRIVE_W = 800, DRIVE_H = 640;
 function fitDrive() {
   const f = player.querySelector("iframe");
-  const pw = player.clientWidth, ph = player.clientHeight;
   if (!f) return;
-  if (pw >= DRIVE_W) { f.removeAttribute("style"); return; }
-  const k = pw / DRIVE_W;
-  f.style.width = DRIVE_W + "px";
+  const pw = player.clientWidth, ph = player.clientHeight;
+  const k = Math.min(pw / DRIVE_W, ph / DRIVE_H);
+  if (k >= 1 || pw >= DRIVE_W) { f.removeAttribute("style"); return; }
+  f.style.width = (pw / k) + "px";
   f.style.height = (ph / k) + "px";
   f.style.transform = `scale(${k})`;
   f.style.transformOrigin = "0 0";
