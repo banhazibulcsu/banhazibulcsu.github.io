@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bánházi Bulcsú – Videós portfólió</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --main: #034a04;
+    --main-dark: #022d03;
+    --paper: #eef3ee;
+    --ink: #0f1f0f;
+    --light: #f4faf4;
+    --font: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: var(--font); background: var(--paper); color: var(--ink); }
+
+  /* ---------- Nyitóoldal ---------- */
+  .hero {
+    min-height: 100vh; min-height: 100svh;
+    background: var(--main);
+    color: var(--light);
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: clamp(20px, 5vw, 64px);
+  }
+  .hero h1 {
+    font-weight: 800;
+    font-size: clamp(3.4rem, 17vw, 14rem);
+    line-height: .88;
+    letter-spacing: -.04em;
+  }
+  .hero p {
+    margin-top: clamp(16px, 3vw, 32px);
+    font-size: clamp(1rem, 2.4vw, 1.6rem);
+    opacity: .85;
+  }
+
+  .hero .intro {
+    max-width: 46ch;
+    margin-top: clamp(10px, 1.5vw, 16px);
+    font-size: clamp(.95rem, 1.6vw, 1.15rem);
+    line-height: 1.5;
+    opacity: .75;
+  }
+
+  /* ---------- Videók ---------- */
+  .work { padding: clamp(20px, 5vw, 64px); }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: clamp(14px, 2vw, 28px);
+  }
+  .tile {
+    all: unset; box-sizing: border-box;
+    display: block; cursor: pointer;
+  }
+  .tile:focus-visible { outline: 3px solid var(--main); outline-offset: 4px; }
+  .tile.empty { cursor: default; }
+  .thumb {
+    position: relative; aspect-ratio: 16 / 9; overflow: hidden;
+    border-radius: 6px;
+    background: linear-gradient(135deg, var(--main), var(--main-dark));
+  }
+  .thumb img, .thumb video {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    transition: transform .4s ease;
+  }
+  .tile:not(.empty):hover .thumb img,
+  .tile:not(.empty):hover .thumb video { transform: scale(1.04); }
+  .play {
+    position: absolute; inset: 0; margin: auto;
+    width: 56px; height: 56px; border-radius: 50%;
+    background: rgba(3, 74, 4, .9);
+    display: grid; place-items: center;
+  }
+  .play::after {
+    content: ""; margin-left: 4px;
+    border-style: solid; border-width: 9px 0 9px 15px;
+    border-color: transparent transparent transparent #fff;
+  }
+  .tile.empty .play { display: none; }
+  .tile h2 { font-size: 1.05rem; font-weight: 800; margin-top: 12px; }
+  .tile small { display: block; margin-top: 2px; opacity: .65; }
+
+  footer { padding: 32px clamp(20px, 5vw, 64px) 48px; opacity: .7; font-size: .9rem; }
+
+  /* ---------- Lejátszó ---------- */
+  dialog {
+    border: 0; background: transparent; padding: 0;
+    width: min(1100px, 94vw); max-width: none; max-height: none;
+    margin: auto; overflow: visible;
+  }
+  dialog::backdrop { background: rgba(2, 20, 2, .92); }
+  .player { aspect-ratio: 16 / 9; background: #000; border-radius: 6px; overflow: hidden; }
+  .player iframe, .player video { width: 100%; height: 100%; border: 0; display: block; }
+  .close {
+    all: unset; cursor: pointer; display: block; margin: 0 0 10px auto;
+    color: #fff; font-size: 1rem; padding: 8px 4px;
+  }
+  .close:focus-visible { outline: 2px solid #fff; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <h1>Bánházi<br>Bulcsú</h1>
+  <p>Videós portfólió</p>
+  <p class="intro">2020-ban kezdtem hobby szinten a videózással foglalkozni. 2023-ban vettem meg az első kamerámat, azóta pedig gimnázium mellett örömmel vállalok kreatív munkákat.</p>
+</header>
+
+<main class="work" id="work">
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer>© Bánházi Bulcsú 2026</footer>
+
+<dialog id="dlg">
+  <button class="close" id="close">Bezár ✕</button>
+  <div class="player" id="player"></div>
+</dialog>
+
+<script>
+/* =====================================================================
+   ITT ADHATOD HOZZÁ A VIDEÓIDAT – minden videó egy sor a listában.
+   Az oldal automatikusan igazodik: bármennyi videó lehet.
+
+   title : a videó címe (kötelező)
+   info  : kis kiegészítő szöveg a cím alatt, pl. "2025 · Reklámfilm" (nem kötelező)
+   src   : a videó linkje (kötelező) – ezek közül bármelyik jó:
+           • YouTube link:  "https://www.youtube.com/watch?v=XXXXXXXXXXX"
+           • Vimeo link:    "https://vimeo.com/123456789"
+           • Google Drive:  "https://drive.google.com/file/d/XXXXXXXX/view"
+             (a megosztás legyen: „Bárki, akinek megvan a link")
+           • saját fájl:    "videok/valami.mp4"
+   thumb : borítókép (nem kötelező). YouTube-nál automatikus,
+           saját mp4-nél a videó első képkockája látszik,
+           Vimeo-nál érdemes megadni, pl. "kepek/valami.jpg"
+   ===================================================================== */
+const videos = [
+  // Példák (cseréld a sajátjaidra):
+  // { title: "Első videó", info: "2025 · Reklámfilm", src: "https://www.youtube.com/watch?v=XXXXXXXXXXX" },
+  // { title: "Második videó", src: "videok/masodik.mp4" },
+  // { title: "Harmadik videó", src: "https://vimeo.com/123456789", thumb: "kepek/harmadik.jpg" },
+
+  // Ideiglenes helyfoglalók – töröld ki őket, ha kész vagy:
+  { title: "BEAC Taekwondo bemutató edzés", info: "2026 · Short", src: "https://drive.google.com/file/d/1fc7DTConeNrhexWZXbolWqcPhW4YqeJt/view?usp=drive_link" },
+  { title: "RFC TikTok", info: "2026 · Short", src: "https://drive.google.com/file/d/1KPoxYYGQpvFblbWHBcSqOXexE7EyiriF/view?usp=drive_link" },
+  { title: "RFC YouTube", info: "2026 · Long", src: "https://drive.google.com/file/d/1NkkqV-kfdt87rcTCPsg432-EjAgVfq3i/view?usp=drive_link" },
+  { title: "Out Of Mood", info: "2026 · Short", src: "https://drive.google.com/file/d/1L7pNh5GB0FpU7kjUPDwPMNSmS8cwCWjw/view?usp=drive_link" },
+  { title: "Honda Civic", info: "2026 · Short", src: "https://drive.google.com/file/d/1lA4TqbP7_dFBicYEAUTxlY1K9jQbh1Dw/view?usp=drive_link" },
+  { title: "The Micra Machine", info: "2024 · Long", src: "https://drive.google.com/file/d/1_BFeHXbRgkU_IWfoM_8JtiHbY332TS2H/view?usp=drive_link" },
+  { title: "Az Auto - Opel", info: "2026 · Short", src: "https://drive.google.com/file/d/1d0yGR6-z5RV1oSzcPZrcGVTSFtakVHki/view?usp=drive_link" },
+  { title: "Zengő - Cremona", info: "2025 · Short", src: "https://drive.google.com/file/d/1kVTeG16Jf8_t-aq9Gr9-25tGsPijOBdj/view?usp=drive_link" },
+  { title: "Zengő - RedBull Ring 1", info: "2025 · Short", src: "media/zengo-RB-01-ver02.mp4" },
+  { title: "Zengő - RedBull Ring 2", info: "2025 · Short", src: "https://drive.google.com/file/d/1LeWK2WRz-6dUnC5Rh0toJC-eaZkb3pEK/view?usp=drive_link" },
+  { title: "Zengő - RedBull Ring 3", info: "2025 · Short", src: "media/zengo-RB-04-ver02.mp4" },
+  { title: "Zengő - Paul Ricard", info: "2025 · Short", src: "media/zengo-ricard_01-ver03.mp4" },
+];
+/* ===================== innentől nem kell hozzányúlni ===================== */
+
+const grid = document.getElementById("grid");
+const dlg = document.getElementById("dlg");
+const player = document.getElementById("player");
+
+function parse(src) {
+  if (!src) return null;
+  let m = src.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/);
+  if (m) return { kind: "iframe", url: `https://www.youtube.com/embed/${m[1]}?autoplay=1&rel=0`, thumb: `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg` };
+  m = src.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([\w-]+)/);
+  if (m) return { kind: "iframe", url: `https://drive.google.com/file/d/${m[1]}/preview`, thumb: `https://drive.google.com/thumbnail?id=${m[1]}&sz=w800` };
+  m = src.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (m) return { kind: "iframe", url: `https://player.vimeo.com/video/${m[1]}?autoplay=1` };
+  return { kind: "file", url: src };
+}
+
+videos.forEach(v => {
+  const info = parse(v.src);
+  const tile = document.createElement(info ? "button" : "div");
+  tile.className = "tile" + (info ? "" : " empty");
+
+  let media = "";
+  const thumb = v.thumb || (info && info.thumb);
+  if (thumb) media = `<img src="${thumb}" alt="" loading="lazy">`;
+  else if (info && info.kind === "file") media = `<video src="${info.url}#t=0.5" preload="metadata" muted playsinline></video>`;
+
+  tile.innerHTML = `<div class="thumb">${media}<span class="play"></span></div>
+    <h2></h2>${v.info ? "<small></small>" : ""}`;
+  tile.querySelector("h2").textContent = v.title || "";
+  if (v.info) tile.querySelector("small").textContent = v.info;
+
+  if (info) tile.addEventListener("click", () => open(info));
+  grid.appendChild(tile);
+});
+
+function open(info) {
+  player.innerHTML = info.kind === "iframe"
+    ? `<iframe src="${info.url}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`
+    : `<video src="${info.url}" controls autoplay playsinline></video>`;
+  dlg.showModal();
+}
+function close() { dlg.close(); }
+dlg.addEventListener("close", () => { player.innerHTML = ""; });
+document.getElementById("close").addEventListener("click", close);
+dlg.addEventListener("click", e => { if (e.target === dlg) close(); });
+</script>
+</body>
+</html>
