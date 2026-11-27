@@ -210,16 +210,30 @@ videos.forEach(v => {
 
 function open(info, ratio) {
   const [w, h] = (ratio || "16/9").split("/").map(Number);
-  let r = (w / h) || 1.7778;
-  /* Telefonon (álló tartásban) a Drive lejátszója egy kis fekvő dobozban
-     szétcsúszik, ezért ott magasabb dobozt kap (a videó középen marad). */
-  if (info.drive && r > 1 && matchMedia("(max-width: 700px) and (orientation: portrait)").matches) r = 0.75;
-  player.style.setProperty("--r", r);
+  player.style.setProperty("--r", (w / h) || 1.7778);
   player.innerHTML = info.kind === "iframe"
     ? `<iframe src="${info.url}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`
     : `<video src="${info.url}" controls autoplay playsinline></video>`;
   dlg.showModal();
+  if (info.drive) fitDrive();
 }
+
+/* A Drive lejátszó kis (telefonos) ablakban hatalmasra növeli a saját
+   kezelőfelületét. Ezért nagyobb "virtuális" méretben rendereljük, és
+   kicsinyítjük, így úgy néz ki, mint gépen. */
+const DRIVE_W = 800;
+function fitDrive() {
+  const f = player.querySelector("iframe");
+  const pw = player.clientWidth, ph = player.clientHeight;
+  if (!f) return;
+  if (pw >= DRIVE_W) { f.removeAttribute("style"); return; }
+  const k = pw / DRIVE_W;
+  f.style.width = DRIVE_W + "px";
+  f.style.height = (ph / k) + "px";
+  f.style.transform = `scale(${k})`;
+  f.style.transformOrigin = "0 0";
+}
+addEventListener("resize", () => { if (dlg.open) fitDrive(); });
 function close() { dlg.close(); }
 dlg.addEventListener("close", () => { player.innerHTML = ""; });
 document.getElementById("close").addEventListener("click", close);
