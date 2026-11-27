@@ -183,7 +183,7 @@ function parse(src) {
   let m = src.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/);
   if (m) return { kind: "iframe", url: `https://www.youtube.com/embed/${m[1]}?autoplay=1&rel=0`, thumb: `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg` };
   m = src.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([\w-]+)/);
-  if (m) return { kind: "iframe", url: `https://drive.google.com/file/d/${m[1]}/preview`, thumb: `https://drive.google.com/thumbnail?id=${m[1]}&sz=w800` };
+  if (m) return { kind: "iframe", drive: true, url: `https://drive.google.com/file/d/${m[1]}/preview`, thumb: `https://drive.google.com/thumbnail?id=${m[1]}&sz=w800` };
   m = src.match(/vimeo\.com\/(?:video\/)?(\d+)/);
   if (m) return { kind: "iframe", url: `https://player.vimeo.com/video/${m[1]}?autoplay=1` };
   return { kind: "file", url: src };
@@ -210,7 +210,11 @@ videos.forEach(v => {
 
 function open(info, ratio) {
   const [w, h] = (ratio || "16/9").split("/").map(Number);
-  player.style.setProperty("--r", (w / h) || 1.7778);
+  let r = (w / h) || 1.7778;
+  /* Telefonon (álló tartásban) a Drive lejátszója egy kis fekvő dobozban
+     szétcsúszik, ezért ott magasabb dobozt kap (a videó középen marad). */
+  if (info.drive && r > 1 && matchMedia("(max-width: 700px) and (orientation: portrait)").matches) r = 0.75;
+  player.style.setProperty("--r", r);
   player.innerHTML = info.kind === "iframe"
     ? `<iframe src="${info.url}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`
     : `<video src="${info.url}" controls autoplay playsinline></video>`;
